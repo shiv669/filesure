@@ -36,7 +36,6 @@ html {
 
 body {
   margin: 0;
-  overflow-x: hidden;
 }
 
 .tabular {
@@ -111,6 +110,7 @@ select {
 .source-notice {
   font-size: 0.8125rem;
   color: var(--ink-muted);
+  overflow-wrap: anywhere;
 }
 
 .company-name {
@@ -193,6 +193,7 @@ select {
   font-size: 0.875rem;
   border-left: 3px solid var(--accent);
   background: var(--accent-soft);
+  overflow-wrap: anywhere;
 }
 
 .import-feedback.is-error {
@@ -650,6 +651,9 @@ details[open] > .disclosure-summary::after {
 }
 
 .evidence-details > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--ink-secondary);
@@ -678,6 +682,7 @@ details[open] > .disclosure-summary::after {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.8em;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 /* Data quality report */
@@ -756,6 +761,12 @@ details[open] > .disclosure-summary::after {
   background: var(--bg-surface);
   border: 1px dashed var(--rule-strong);
   color: var(--ink-secondary);
+}
+
+.table-footnote {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  color: var(--amber);
 }
 
 .report-footer {

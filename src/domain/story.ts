@@ -1,4 +1,4 @@
-import { formatInr } from './format.ts'
+import { formatDate, formatInr } from './format.ts'
 import { formatStartYearAsFY, parseFilingsPayload, parseFinancialYear } from './parse.ts'
 import { reconcileFilings } from './reconcile.ts'
 import type {
@@ -24,8 +24,8 @@ function summarizeEvents(events: NonAccountsFilingRecord[]): string {
       case 'incorporation':
         parts.push(
           ev.capitalInr !== null
-            ? `Incorporated on ${ev.filed} with capital ${formatInr(ev.capitalInr)}.`
-            : `Incorporated on ${ev.filed}.`,
+            ? `Incorporated on ${formatDate(ev.filed)} with capital ${formatInr(ev.capitalInr)}.`
+            : `Incorporated on ${formatDate(ev.filed)}.`,
         )
         break
       case 'annual_return':
@@ -43,19 +43,19 @@ function summarizeEvents(events: NonAccountsFilingRecord[]): string {
         )
         break
       case 'loan_registered':
-        parts.push(`Loan registered with ${ev.lender} (${formatInr(ev.amountInr)}, filed ${ev.filed}).`)
+        parts.push(`Loan registered with ${ev.lender} (${formatInr(ev.amountInr)}, filed ${formatDate(ev.filed)}).`)
         break
       case 'loan_repaid':
-        parts.push(`Loan repaid record for ${ev.lender} (${formatInr(ev.amountInr)}, filed ${ev.filed}).`)
+        parts.push(`Loan repaid record for ${ev.lender} (${formatInr(ev.amountInr)}, filed ${formatDate(ev.filed)}).`)
         break
       case 'director_left':
-        parts.push(`${ev.name} left as director (${ev.filed}).`)
+        parts.push(`${ev.name} left as director (${formatDate(ev.filed)}).`)
         break
       case 'director_joined':
-        parts.push(`${ev.name} joined as director (${ev.filed}).`)
+        parts.push(`${ev.name} joined as director (${formatDate(ev.filed)}).`)
         break
       case 'unknown':
-        parts.push(`${ev.form} filed on ${ev.filed}.`)
+        parts.push(`${ev.form} filed on ${formatDate(ev.filed)}.`)
         break
     }
   }

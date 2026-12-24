@@ -300,3 +300,43 @@ Build the full editorial financial report UI in React + TypeScript + Recharts + 
 Responsive: 360, 390, 768, 1024, 1440 px; progressive timeline disclosure & chart range control for long histories.
 Remove unused Vite starter assets.
 Report root cause/fix, files created/modified, regression tests, UI components, design decisions, limitations, and exact verification commands.
+
+
+---
+ACTUAL FOLLOW-UP PROMPT (2026-12-24, 17:14 IST)
+Act as a skeptical FileSure reviewer. Stop adding features. Our priority is correctness, design quality and submission readiness.
+
+Fix any terminal errors I provide before proceeding.
+
+Do not assume your previous implementation is correct merely because the tests passed or because you implemented the requested features.
+
+PHASE 1: INDEPENDENT DATA VERIFICATION
+Verify all fixture facts (19 raw / 18 distinct IDs, 9 FYs / 8 resolved, S1081 dedup, S1171 supersedes S1166, FY 2020-21 unknown, both director changes in FY 2020-21, loan chronology unresolved, FY 2023-24 = 891000, FY 2024-25 = 112460000 / 10230000, negative profits valid, unknown != 0, no false claims). Check that source information reaches rendered components.
+
+PHASE 2: ADVERSARIAL TESTING
+Inspect existing tests and add regression coverage for uncovered failure paths (multiple contradictory revised accounts, long company names, large filing histories, etc.).
+
+PHASE 3: VISUAL AND RESPONSIVE AUDIT
+Check at 360, 390, 768, 1024 and 1440 px. Remove body overflow-x: hidden so it cannot mask overflow. Eliminate repetitive wording and improve touch targets.
+
+PHASE 4: RELEASE QUALITY
+Check dead code, duplicated math, narrowing, unsafe assertions, hardcoded values, error/empty states.
+
+Append this prompt verbatim to logs.txt. Return verification report without deploying.
+
+
+---
+ACTUAL FOLLOW-UP PROMPT (2026-12-24, 17:16 IST)
+Terminal results confirmed:
+- Vitest: 4/4 files passed, 27/27 tests passed (429ms)
+- ESLint: passed
+- Build (`tsc -b && vite build`): passed (313ms, 625 modules transformed; 688.14 kB chunk advisory for Recharts bundle)
+
+Freeze feature development. Move to production deployment and submission preparation:
+- Phase 1: Release gate
+- Phase 2: Documentation (replace starter README.md)
+- Phase 3: GitHub preparation (.gitignore check, ai-chats/ directory, exact PowerShell git commands)
+- Phase 4: Vercel deployment (static Vite config, exact CLI commands & verification steps)
+- Phase 5: Release report
+
+Append this prompt verbatim to logs.txt. Do not submit on my behalf.

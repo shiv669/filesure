@@ -92,7 +92,26 @@ export function HistoryTimeline({ model }: HistoryTimelineProps) {
                     </div>
                   ) : null}
 
-                  <p className="timeline-summary">{year.summary}</p>
+                  {year.status === 'missing' ? (
+                    <p className="timeline-summary">
+                      No accounts filing is present in this source for{' '}
+                      {formatFY(year.financialYear)}. Shown as unknown, not zero.
+                    </p>
+                  ) : year.status === 'disputed' ? (
+                    <p className="timeline-summary">
+                      Conflicting accounts filings exist for {formatFY(year.financialYear)}; no
+                      single figure is treated as settled.
+                    </p>
+                  ) : year.status === 'suspicious' ? (
+                    <p className="timeline-summary">
+                      Reported figures show an extreme swing compared with adjacent years and
+                      should be verified against the original filing.
+                    </p>
+                  ) : year.status === 'revised' ? (
+                    <p className="timeline-summary">
+                      Revised accounts supersede the earlier filing for this year.
+                    </p>
+                  ) : null}
 
                   {year.events.length > 0 ? (
                     <ul className="timeline-events">

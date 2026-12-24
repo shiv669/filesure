@@ -315,7 +315,11 @@ export function FinancialCharts({ model }: FinancialChartsProps) {
                 </tr>
               </thead>
               <tbody>
-                {model.years.map((year) => {
+                {model.years.map((year, idx) => {
+                  const prevYear = idx > 0 ? model.years[idx - 1] : null
+                  const yoyTouchesSuspicious =
+                    year.revenueYoY !== null &&
+                    (year.status === 'suspicious' || prevYear?.status === 'suspicious')
                   const rowClass =
                     year.status === 'missing'
                       ? 'is-missing'
@@ -335,7 +339,9 @@ export function FinancialCharts({ model }: FinancialChartsProps) {
                         {year.accounts ? formatInr(year.accounts.revenueInr) : '—'}
                       </td>
                       <td className="num tabular">
-                        {year.revenueYoY !== null ? formatPercent(year.revenueYoY) : '—'}
+                        {year.revenueYoY !== null
+                          ? `${formatPercent(year.revenueYoY)}${yoyTouchesSuspicious ? '*' : ''}`
+                          : '—'}
                       </td>
                       <td className={`num tabular ${profitNegative ? 'neg' : ''}`}>
                         {year.accounts ? formatInr(year.accounts.profitInr) : '—'}
@@ -354,6 +360,12 @@ export function FinancialCharts({ model }: FinancialChartsProps) {
               </tbody>
             </table>
           </div>
+          {model.years.some((y) => y.status === 'suspicious') ? (
+            <p className="table-footnote">
+              * Year-on-year percentage compares against a questionable reported figure and should
+              not be read as verified growth or decline.
+            </p>
+          ) : null}
         </details>
       ) : null}
     </section>
