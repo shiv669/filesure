@@ -1,0 +1,302 @@
+FILESURE TAKE HOME | ANTIGRAVITY BUILD LOG
+26 December 2026, 11:59 PM IST submission deadline
+Source: https://careers.filesure.in/public/data/filings.json
+
+WORKFLOW
+Copy one numbered prompt at a time into the same Antigravity conversation.
+Do not send the next prompt until you have checked the previous result.
+These are planned prompts, not a record of completed AI conversations. Append actual follow up prompts and decisions as they happen. Export the original unedited Antigravity conversation and this ChatGPT conversation separately into ai-chats/ before submission. Never substitute this file for the actual chat exports.
+
+TIME BUDGET
+00 to 15 min: repository, source data, architecture
+15 to 50 min: data engine and tests
+50 to 100 min: interface and responsive design
+100 to 125 min: adversarial review and fixes
+125 to 150 min: deployment, README, public smoke test
+150 to 180 min: chat exports, video, submission
+
+ARCHITECTURE AGREEMENT
+Vite + React + TypeScript + plain CSS + Recharts + Vitest.
+Static frontend on Vercel, no backend, database, authentication, or AI calls.
+Bundle original demo JSON. User can also upload a local JSON file and reset to the demo.
+Use integer INR internally where representable, with explicit validation for unsafe numbers and rounding to paise only if necessary and documented. Format the display consistently using Indian numbering.
+Data flow:
+raw JSON -> validated source records -> normalized dates and INR amounts -> deduplication and account reconciliation -> financial year aggregation and anomaly detection -> deterministic story view model -> React UI.
+Keep source records unchanged. Derived values and issues reference filing IDs.
+No fabricated figures, director events, lending conclusions, or inferred compliance violations.
+Separate calendar filing dates from the financial year the accounts describe.
+A missing year must be visibly unknown, never zero.
+Keep uncertainty visible, especially suspicious amounts and impossible sequences.
+
+Suggested layout:
+src/
+  data/filings.json          original input, no edits
+  domain/types.ts           input, parsed, issue and story types
+  domain/parse.ts           validates records, dates, units
+  domain/reconcile.ts       duplicates, revisions and chronology
+  domain/story.ts           fiscal year grouping, comparisons, view model
+  domain/format.ts          INR, years, dates, percentage formatting
+  domain/*.test.ts          small independent cases + fixture expectations
+  components/               summary, financial charts, annual story, issues, import
+  App.tsx
+  styles.css
+README.md
+logs.txt
+ai-chats/                  original exported AI chats
+Keep modules small. Naming may change if clearly justified, but preserve separation.
+No dependency beyond what the problem needs.
+
+============================================================
+PROMPT 1 | CONTRACT AND SOURCE INSPECTION
+============================================================
+
+You are my implementation agent for the FileSure take home. We have about three hours. The assignment is to make one fictional company's raw filings into a clear year by year story for business owners, CAs and lawyers, with revenue and profit, an honest data quality explanation and excellent mobile and desktop design. The output must be a public static website and public GitHub repository. The reviewers will read our actual AI conversation and ask me to modify the page live.
+
+Work in the current repository only. First inspect the repository, git status and installed tools. If it is empty, initialize Vite with React and TypeScript, retaining existing user files. Use npm, plain CSS, Recharts, and Vitest. Avoid frameworks with server or authentication requirements. Do not add a backend, database or LLM.
+
+Acquire the exact public JSON source from:
+https://careers.filesure.in/public/data/filings.json
+Save it unchanged in src/data/filings.json and verify it parses. If the download fails, stop and ask me to provide the original instead of inventing a fixture. Preserve the full source file.
+
+Read every source record independently. Report input shape, exact raw record count, distinct IDs, forms, year coverage, currency units, every suspected issue and source IDs. Separate confirmed defects from ambiguous observations. Explain how you would handle each without silently inventing facts. Do not assume an outlier is a typo. Explain the difference between a financial year and a filing date.
+
+Then propose an implementation contract: objective, module boundaries, inputs and outputs, issue taxonomy, year grouping policy, chart behavior for missing and disputed values, invalid input behavior, test plan, and explicit acceptance criteria. Use the small architecture in logs.txt if present.
+
+For source data acquisition and scaffolding, run the needed commands and verify their results. Do not implement the application UI or normalization engine yet. Do not touch unrelated files. Report the actual files and commands, ambiguities, risks, and proposed next action. Stop.
+
+============================================================
+PROMPT 2 | DETERMINISTIC DATA ENGINE AND TESTS
+============================================================
+
+Implement the approved data contract as pure TypeScript functions, independent of React. First inspect the raw fixture and existing files. Keep the original JSON intact. Build the simplest implementation that can generalize to other inputs resembling this schema. Do not hardcode company name, filing IDs, years, values, or issue messages into logic. IDs and values can appear in fixture tests only.
+
+Requirements:
+1. Validate top level JSON and individual records. Safely handle wrong root type, missing fields, unsupported units, invalid dates, nonfinite/unsafe numbers, malformed financial years, and unknown forms. Preserve valid records even if some are invalid. Surface rejected records with reasons. No coercion of arbitrary strings, no invented zeros. Treat negative profit as legitimate. Reject or explicitly explain invalid negative revenue. Unknown types may be shown as generic filing events if safe.
+2. Normalize strict ISO dates and day/month/year dates to YYYY-MM-DD using calendar validation. Reject impossible dates. Do not let JS timezone behavior change the date. Record date format normalization as a documented issue.
+3. Convert rupees, lakhs (100000 INR), and crores (10000000 INR) to a consistent INR representation. Preserve source unit and raw value. Do not compare raw figures in different units.
+4. Deduplicate semantically exact filing IDs only after date and unit normalization. Preserve both source references in the audit. If the same ID has incompatible data, flag conflict and do not arbitrarily choose one. Keep an explicit policy for conflicting observations.
+5. For each financial year select an explicitly revised accounts filing over its earlier original when supported by chronology. Keep original and revised values available and cite both IDs. If multiple different accounts exist without a clear revision, flag them and avoid presenting a disputed figure as settled. Never add accounts together.
+6. Group accounts and annual returns by financial_year, not by the year of their filing date. Group events without a reporting year by the Indian April to March financial year of their filing date. Show actual filing date for all events. Use chronological year ordering and stable event ordering. Include missing annual accounts years between first and last observed financial year, with null revenue/profit, not zero. Distinguish an empty filings dataset from a year with no accounts.
+7. Track incorporation, share allotment, loan registration, loan repayment and director changes using the actual recorded events. Compare lender and amount for potential loan matching. If repayment predates the matching registration or dates conflict, flag as unresolved. Do not silently change dates or claim debt is outstanding or repaid from contradictory evidence. Same-day director departure and appointment are separate facts; do not assume a causal relationship.
+8. Detect anomalous financial changes from comparable adjacent years using a documented, conservative threshold, e.g. a manyfold increase or collapse, optionally supported by nearby-year context. Avoid treating missing years as adjacent comparisons. Preserve the reported value exactly and flag that the unit or amount may need checking, not an actual correction. Avoid declaring normal growth, loss, or business difficulties certain without evidence. If there is evidence of a large fall followed by a large rebound, explain the paired change clearly.
+9. Derive a compact summary and year by year narrative using deterministic rules. Include latest reported revenue, latest reported profit, reporting year, financial details, source IDs, issue severity and explanation, and year-specific events. Use appropriate wording for missing values. Calculate growth only when prior comparable year exists and denominator is meaningful; do not claim percentage growth in profit across zero or a loss. Use label 'reported' rather than claiming verified truth.
+10. Keep formatting separate from numerical normalization. Use en-IN INR formatting and explicit graph axis units. Keep zeros different from unknown values.
+
+Independent fixture checks to establish before coding:
+- Source has 19 records, 18 distinct IDs; inspect this yourself.
+- S1081 appears twice with ISO and day/month/year dates; count one canonical filing, not two.
+- FY 2016-17 revenue is INR 1,840,000 and profit INR -310,000, while FY 2017-18 revenue is INR 9,640,000.
+- FY 2018-19 revenue is INR 21,470,000 and profit INR 1,820,000.
+- FY 2019-20 has a reported loss of INR 2,260,000.
+- FY 2020-21 has no Accounts in source. Do not infer non-filing or legal noncompliance from this sample.
+- S1166 is superseded by revised S1171 for FY 2021-22: revenue INR 41,290,000 and profit INR 2,980,000.
+- S1190 says loan repaid on 2019-06-30 before S1102 registers a matching loan on 2020-01-20. Flag it without fixing the chronology.
+- FY 2022-23: INR 63,800,000 revenue and INR 5,400,000 profit.
+- FY 2023-24: INR 891,000 revenue and INR 77,000 profit as actually reported; flag the collapse and following rebound as suspicious, not corrected. FY 2024-25 reported revenue INR 112,460,000 and profit INR 10,230,000.
+- Check same-day director change, annual returns and share allotment are visible in the correct year.
+- Verify 8 resolved accounts years across 9 financial years.
+- Explicit zero profit and zero revenue in a custom input must remain numeric zero.
+
+Write tests for all these plus a shuffled source, conflicting duplicate IDs, ambiguous same-year accounts, invalid dates, invalid units, malformed input, empty input, unknown form, missing year, zero, and huge input. Make expected values literal in tests rather than calculating expected results through the same functions. Use an independent check for FY conversions and account selection. Tests must demonstrate behavior, not merely call functions.
+
+Run npm test (or npm run test with the documented configuration), type check and build. Report real test results and any failures. Do not implement the final UI in this phase. Do not claim passing checks you have not run. Stop.
+
+============================================================
+PROMPT 3 | DESIGN AND BUILD THE INTERFACE
+============================================================
+
+Build the React UI against the verified story model. This is a premium records interpretation page for an Indian business audience, not a generic admin dashboard or pitch deck. Design counts equally with code. The product should be understood in 60 seconds by someone opening it for the first time. Use an original visual identity appropriate for FileSure, without copying another proprietary interface or using external branding assets.
+
+Visual direction: calm editorial financial report, generous whitespace, light paper background, near-black typography, one restrained teal or blue accent, amber only for uncertainty and red for negative profit when meaningful. Use a readable system font stack, tabular numbers and a deliberate size hierarchy. Avoid gratuitous gradients, glass effects, marketing copy, decorative counters, overuse of badges, and cards around every text element.
+
+Design in this reading order:
+1. Report header: company name, clear period, small fictional data notice, compact import/reset action. Company name should wrap elegantly on narrow screens.
+2. At a glance: latest reported revenue and profit with the reporting year, and a concise evidence-based story in ordinary language. Only show additional metrics if they help a business owner understand the company. Make it obvious which figures are from the source and that alerts exist.
+3. Financial performance: two aligned responsive charts with shared financial year ordering. Revenue and profit use separate scales, clearly labeled INR units, and profit zero baseline. Losses are visible below zero. Missing FY 2020-21 is an explicit gap, not zero and not a continuous line across unknown years. Preserve the 2023-24 reported outlier, visually mark it as questionable, and provide a short adjacent explanation for the drop and rebound. Accessible chart text or a data table must display every year, exact rupee formatted amounts, missing/disputed states, and source IDs. Avoid requiring hover to understand essential values on mobile. No dual axis misleading chart.
+4. Company story: year-by-year vertical report with fiscal year labels and concise narratives, financial figures, and important corporate events. Actual filing dates and relevant IDs remain available. Include the missing year, incorporation, raised capital, both director events, annual returns, registered and repaid loan records with uncertainty, and the revised accounts. Use disclosure controls for technical evidence and repeated secondary records when helpful. The core story should not hide behind clicks.
+5. What we found in the data: a short actionable issue summary close to the chart and a fuller issue section with source IDs, what the data said, what we did, and what remains uncertain. Distinguish normalization, duplicate, revision, missing year, invalid sequence, and suspicious figure. Never call an anomaly a corrected number. Include audit details without a wall of JSON.
+6. Local JSON import and reset: keep bundled demo as default. File upload must parse safely, give helpful error messages, handle empty data, support valid partial records, retain the last good story if parsing fails, and allow return to original demo. No upload to a server. Apply a reasonable documented file/record limit with clear feedback. For long histories use a usable graph window or scrolling, progressive year display, and accessible controls; do not silently truncate source data.
+
+Responsive targets: 360, 390, 768, 1024 and 1440 px. On mobile stack sections naturally, keep tappable controls large, place chart labels sensibly and prevent page-level horizontal overflow. All buttons have working interactions and visible keyboard focus. Use semantic headings, landmarks, label association and sensible contrast. Do not depend only on color. Respect reduced motion. No login or network calls after initial static assets load.
+
+Use the bundled JSON and computed model only; never embed the sample company values directly into components. Include loading/error/empty states applicable to local upload. Keep code easy to modify in the live follow-up round.
+
+Run the build and start the dev server. Inspect the page at desktop and mobile sizes using the available browser or screenshot tools. Look for real clipping, chart issues, empty state, and incorrect numbers. Fix obvious issues. Report the component list, design decision, exact checks performed, and any outstanding work. Stop.
+
+============================================================
+PROMPT 4 | ADVERSARIAL REVIEW AND TARGETED FIXES
+============================================================
+
+Act as the skeptical FileSure reviewer. Do not assume your previous implementation is correct. Audit the raw source independently from the UI and domain outputs. Verify actual rendered figures and chronology, not just whether tests pass.
+
+First list defects with observed evidence, expected behavior, actual behavior, file/function and severity. Prioritize the data integrity issues and mobile readability. Specifically try to falsify:
+- One duplicate is removed after normalizing dates, while materially conflicting IDs are not merged.
+- Revised 2021-22 values, mixed units, negative profits, missing accounts, backwards loan sequence and 2023-24 anomaly are all visible and accurately handled.
+- No false causal story such as a loss caused by director departure or changes in revenue caused by a loan.
+- Missing values and zeros render differently. No interpolated line through a missing year. Profit losses and currency units are clear.
+- 2023-24 is shown as reported, and possible unit error is explicitly uncertain.
+- Upload malformed JSON, empty arrays, valid partial records, unusual company names, shuffled data, conflicting data, and a large synthetic dataset. Verify useful states and reasonable behavior, no crash, no accidental mutation of the bundled fixture.
+- At 360, 390, 768, 1024 and 1440 px, no clipped text, inaccessible control, overlap or document-level horizontal scrolling. Check keyboard navigation, accessible names, chart readability and source details. Use real browser screenshots where supported.
+- Test long input with many records and many reporting years. Ensure bounded work, no enormous unbroken chart and no silent truncation.
+
+For every reproducible defect write a minimal test or reproducible procedure before fixing it. Fix the root cause, not just the sample. Run all tests, type check and production build after fixes. Recheck the impacted screen. Where a tool is unavailable, state exactly what could not be checked. Do not invent an AI error just to satisfy submission requirements; record one genuine caught mistake or rejected assumption with evidence for my video.
+
+Return a compact audit table: issue, evidence, fix, regression check. Also list remaining limitations and any assumptions requiring my approval. Do not redesign unrelated working areas. Stop.
+
+============================================================
+PROMPT 5 | PACKAGE AND DEPLOY
+============================================================
+
+Prepare the verified application for a public deployment. Inspect the repository and git diff. Do not overwrite unrelated work, force push, expose credentials, or commit node_modules/build artifacts. Ensure .gitignore is correct.
+
+Add a concise README containing:
+- Assignment goal and public source URL
+- Local startup, test and build commands
+- A simple architecture explanation from raw filings to story
+- Data decisions with filing IDs and reasoning, including limits and uncertainty
+- How to import custom JSON and reset
+- Known limitations and which validations were actually run
+- How and why the frontend deploys as a static Vite site
+- Live URL only when verified
+
+Keep logs.txt and ai-chats/ in the public repo. The original unedited transcripts will be supplied/exported by me; never fabricate or reconstruct them from memory. Add no dummy chat files claiming to be exports. Confirm no secrets or personal information are present in our project source. Tell me if an actual required full chat export contains sensitive material so I can resolve that with FileSure rather than silently editing it.
+
+Run tests, type check and production build one last time. Commit the verified code and pending files using meaningful commit messages. If no public GitHub remote or Vercel authorization is available, stop and give exact commands or required next actions. If authorized tools and public remote are available, deploy to Vercel or another agreed free static host. Do not create another project unnecessarily. Verify that the live URL returns successfully and opens without requiring sign-in. Run a real public browser smoke test on mobile and desktop if possible. Check repository visibility, source fixture availability, production assets and uploads.
+
+Provide the actual commit hash, git status, public repo URL, public live URL, verified checks, and precise remaining blockers. Never claim deployment or public access without evidence. Stop.
+
+============================================================
+PROMPT 6 | FINAL SUBMISSION CHECK AND LIVE ROUND PREP
+============================================================
+
+Review the actual submission against the assignment requirements, using the current repo and deployed site. Do not alter the app unless a concrete release blocking problem exists and I approve the correction.
+
+Check:
+- Public live link works without account
+- Public repo includes all code and verified deployment commit
+- ai-chats/ contains original full unedited ChatGPT and Antigravity exports, including my prompts and AI responses (I will export them)
+- The final video is 10 minutes or less and includes my screen, face and voice (I will record it)
+- README describes source handling, test results, architecture and known limitations
+- Correct figures, anomalies, mobile behavior, empty/wrong/long input states
+
+Give me a 6 to 8 minute video outline using actual product details and one genuine AI error found during development. No fabricated narrative. Provide a short code walkthrough and 5 plausible live changes with the exact module where each should be made. Include simple explanations of why we chose a static architecture, why missing is not zero, why a revision replaces an earlier account, and why we did not silently correct suspicious values.
+
+Do not submit anything on my behalf. Report the four deliverable statuses and what files/actions I must complete. Stop.
+
+============================================================
+AFTER THE SIX PROMPTS
+============================================================
+Append subsequent actual prompts here as they are sent. Keep changes and verification evidence in git. Export the original chats, not a generated summary. Do not forget to push exports and verify the public repository after adding them. Record the video yourself and submit all four deliverables using the official send form.
+
+
+---
+ACTUAL FOLLOW-UP PROMPT (2026-12-24, 17:04 IST)
+We will work around the broken shell runner rather than spend more time debugging it.
+
+I will handle terminal commands manually. You will handle repository inspection through available file tools, implementation and code changes. Whenever command execution is necessary, provide the exact PowerShell commands for me to run.
+
+Read the current repository and the downloaded source at src/data/filings.json.
+
+Complete the original Prompt 1 from logs.txt using your file reading capabilities.
+
+Independently inspect every filing. Identify confirmed data defects, ambiguous observations, relationships between records, financial year coverage and expected normalized financial values.
+
+Do not simply repeat the expected findings provided in logs.txt. Verify them against the actual source.
+
+Define the final implementation contract, including:
+
+1. Module boundaries and responsibilities.
+2. TypeScript data structures.
+3. Normalization and reconciliation rules.
+4. Financial year aggregation.
+5. Anomaly detection rules.
+6. Source evidence and uncertainty preservation.
+7. Explicit acceptance criteria.
+8. Independent test cases.
+
+Append this new prompt to logs.txt without modifying previous entries.
+
+Do not implement the UI or data engine yet.
+
+Do not attempt to execute shell commands until I confirm the runner is fixed.
+
+Report your findings and stop.
+
+
+---
+ACTUAL FOLLOW-UP PROMPT (2026-12-24, 17:06 IST)
+keep commiting on git incremetally not a one big commit: Architecture approved. Proceed with Prompt 2 from logs.txt and implement the complete data engine and independent tests now.
+
+Before implementation, address these additional requirements:
+
+1. Do not rely on array order for duplicate detection, revision selection, anomaly detection or loan matching.
+
+2. Only recognize explicit revision markers. A note such as "Not revised" must not qualify as revised.
+
+3. If multiple loans share the same lender and amount, do not assume they represent the same loan. Flag ambiguous matches.
+
+4. Prevent malformed or extreme financial years from generating an enormous number of gap years.
+
+5. When detecting the collapse and rebound surrounding FY 2023-24, identify the suspicious middle observation rather than incorrectly marking the following recovery as another independent error.
+
+6. Preserve original source records, raw indices, normalized values and reconciliation decisions for inspection.
+
+7. A financial year with conflicting accounts must remain disputed rather than being incorrectly classified as missing.
+
+8. Make shuffled input tests compare semantic results while allowing original source indices to differ.
+
+9. Do not silently round legitimate fractional currency amounts. Distinguish floating point precision noise from actual fractional amounts.
+
+Implement:
+
+src/domain/types.ts
+src/domain/parse.ts
+src/domain/reconcile.ts
+src/domain/story.ts
+src/domain/format.ts
+src/domain/*.test.ts
+
+Add the required test script to package.json.
+
+Use literal expected results in tests. Never derive expected results through the implementation being tested. Include independent synthetic cases that would expose incorrect assumptions even if the original fixture passes.
+
+Keep the implementation simple, readable, strongly typed and independent of React. Do not modify the original filings.json.
+
+Do not implement the UI yet.
+
+Since your shell runner is broken, provide the exact commands I need to execute for testing, linting and building. Do not claim that tests passed without execution evidence.
+
+Append this prompt to logs.txt, preserving all previous entries.
+
+Implement everything now without requesting further approval. Report completed files, implemented rules, test coverage and any outstanding limitations.
+
+
+---
+TYPE-CHECKING DEFECT CAUGHT (2026-12-24, 17:10 IST)
+Runtime tests passed (24/24 Vitest) and ESLint passed, but `npm run build` (`tsc -b && vite build`) failed with 35 TypeScript errors (primarily TS2339 and TS2345) across parse.test.ts, reconcile.ts, and story.ts.
+Root cause: `ParsedGenericRecord` had `form: string`, which overlaps every literal `form` type in the `ParsedFilingRecord` union. Narrowing by `record.form === 'Accounts'` could not exclude `ParsedGenericRecord`, leaving properties like `revenueInr`, `lender`, `amountInr`, `name`, `directors`, and `shareholders` inaccessible.
+Fix: Added a separate literal discriminator `kind` (`'incorporation' | 'accounts' | 'annual_return' | 'share_allotment' | 'loan_registered' | 'loan_repaid' | 'director_left' | 'director_joined' | 'unknown'`) to every member of `ParsedFilingRecord`, kept `form: string` for display/audit, typed `LoanGroup` explicitly in `reconcile.ts`, and added regression coverage verifying `kind: 'unknown'` vs narrowed known kinds.
+
+---
+ACTUAL FOLLOW-UP PROMPT (2026-12-24, 17:10 IST)
+Proceed with the following two phases in order. Do not request additional approval.
+
+PHASE A: FIX THE DOMAIN TYPE SYSTEM
+- Confirm root cause (ParsedGenericRecord broad string form overlapping literals).
+- Introduce separate literal discriminator `kind` with explicit `'unknown'` variant while preserving original `form` name.
+- Update parser, reconciliation engine, story engine, tests and affected types consistently.
+- Resolve loan group array inference errors through explicit types.
+- No `any`, no unsafe assertions, no `@ts-ignore`/`@ts-expect-error`, do not weaken tsconfig, do not exclude tests from tsc, do not weaken existing tests, preserve financial semantics and audit evidence, do not modify filings.json.
+- Add regression coverage for unknown vs known forms.
+- Record failure, root cause and correction in logs.txt.
+
+PHASE B: BUILD THE COMPLETE USER INTERFACE
+Build the full editorial financial report UI in React + TypeScript + Recharts + plain CSS:
+1. Company overview (company name, incorporation date, reporting period, latest reported revenue & profit, concise evidence-based story, fictional dataset notice).
+2. Financial performance (separate vertically aligned revenue & profit Recharts charts, zero baseline, explicit gaps for missing years, disputed vs missing distinction, amber suspicious marker, no misleading interpolation, FY 2023-24 explanation beside charts, expandable exact INR financial table).
+3. Company history (chronological vertical timeline by FY, plain language + figures + events, reporting period vs filing date, expandable technical evidence).
+4. Data quality report (resolved processing issues vs unresolved source inconsistencies, what reported / why matters / how handled / uncertainty / filing IDs).
+5. Local JSON import and reset (bundled demo default, upload validation, retain last valid report on error, handle malformed/empty/partial/unknown/long names/large histories, no server upload).
+Responsive: 360, 390, 768, 1024, 1440 px; progressive timeline disclosure & chart range control for long histories.
+Remove unused Vite starter assets.
+Report root cause/fix, files created/modified, regression tests, UI components, design decisions, limitations, and exact verification commands.
