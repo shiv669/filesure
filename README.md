@@ -3,7 +3,7 @@
 A static web application that turns raw Indian corporate filing records into a clear, year-by-year financial report for business owners, chartered accountants, and lawyers. Built without a backend, database, authentication, or LLM calls.
 
 - **Original source dataset**: `https://careers.filesure.in/public/data/filings.json` (bundled unchanged in `src/data/filings.json`)
-- **Public deployment URL**: _Add verified Vercel URL here after deployment_
+- **Public deployment URL**: https://filesure-khaki.vercel.app
 
 ---
 
